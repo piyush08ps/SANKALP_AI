@@ -1,8 +1,15 @@
-const API_BASE =
-  import.meta.env.VITE_API_BASE ||
-  (import.meta.env.VITE_API_HOST
-    ? `https://${import.meta.env.VITE_API_HOST}/api/v1`
-    : "/api/v1");
+function resolveApiBase() {
+  if (import.meta.env.VITE_API_BASE) return import.meta.env.VITE_API_BASE;
+  const rawHost = (import.meta.env.VITE_API_HOST || "").trim();
+  if (rawHost) {
+    const cleanHost = rawHost.replace(/^https?:\/\//, "").split(":")[0];
+    const fqdn = cleanHost.includes(".") ? cleanHost : `${cleanHost}.onrender.com`;
+    return `https://${fqdn}/api/v1`;
+  }
+  return "/api/v1";
+}
+
+const API_BASE = resolveApiBase();
 
 function getToken() {
   return localStorage.getItem("mp181_token") || "";
