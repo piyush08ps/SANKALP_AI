@@ -172,6 +172,10 @@ class AnalyticsStore:
         department: Optional[str] = None,
         district: Optional[str] = None,
         repeat_only: bool = False,
+        urgency: Optional[str] = None,
+        status_filter: Optional[str] = None,
+        language: Optional[str] = None,
+        search: Optional[str] = None,
         limit: int = 80,
     ) -> List[Dict[str, Any]]:
         art = self.ensure_loaded()
@@ -182,6 +186,28 @@ class AnalyticsStore:
             df = df[df["district_name"] == district]
         if repeat_only:
             df = df[df["is_repeat_grievance"].astype(bool)]
+        if urgency:
+            df = df[df["urgency_level"] == urgency]
+        if status_filter:
+            df = df[df["status"] == status_filter]
+        if language:
+            df = df[df["language_detected"] == language]
+        if search and search.strip():
+            q = search.strip().lower()
+            search_cols = [
+                "grievance_id",
+                "raw_text_redacted",
+                "district_name",
+                "block_name",
+                "ward_or_village",
+                "category",
+                "sub_category",
+            ]
+            mask = pd.Series(False, index=df.index)
+            for col in search_cols:
+                if col in df.columns:
+                    mask = mask | df[col].astype(str).str.lower().str.contains(q, regex=False, na=False)
+            df = df[mask]
 
         cols = [
             "grievance_id", "citizen_token_hash", "created_at", "district_name",

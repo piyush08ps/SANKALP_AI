@@ -11,6 +11,7 @@ import {
   Loader2,
   LogOut,
   MapPin,
+  MessageSquare,
   RefreshCw,
   Shield,
   TrendingDown,
@@ -25,6 +26,7 @@ import AlertsAndRecommendations from "./components/AlertsAndRecommendations";
 import ImpactTracker from "./components/ImpactTracker";
 import LiveAnalyzer from "./components/LiveAnalyzer";
 import AuditLogsPanel from "./components/AuditLogsPanel";
+import UserProblemsPanel from "./components/UserProblemsPanel";
 
 const DEMO_ACCOUNTS = [
   { label: "State Nodal Analyst (Full MP)", username: "state_analyst", pass: "MP181@StateDemo" },
@@ -82,7 +84,7 @@ export default function App() {
         api.getAlerts(),
         api.getRecommendations(),
         api.getInterventions(),
-        api.getGrievances({ limit: 30 }),
+        api.getGrievances({ limit: 500 }),
       ]);
       setOverview(ov);
       setClusters(cl.items || []);
@@ -294,6 +296,7 @@ export default function App() {
 
   const navItems = [
     { id: "overview", label: "Executive Overview", icon: Activity },
+    { id: "problems", label: "Citizen Problems", icon: MessageSquare },
     { id: "map", label: "Geospatial Hotspots", icon: MapPin },
     { id: "clusters", label: "Root Causes & Duplicates", icon: Layers },
     { id: "alerts", label: "Alerts & Recommendations", icon: AlertTriangle },
@@ -426,9 +429,18 @@ export default function App() {
                 />
 
                 <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm overflow-x-auto">
-                  <h3 className="text-sm font-semibold text-slate-800 mb-3">
-                    Recent De-Identified & PII-Scrubbed Grievances (Sample)
-                  </h3>
+                  <div className="flex items-center justify-between gap-2 mb-3">
+                    <h3 className="text-sm font-semibold text-slate-800">
+                      Recent De-Identified & PII-Scrubbed Grievances (Sample)
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={() => setTab("problems")}
+                      className="text-xs font-semibold text-gov-navy hover:underline"
+                    >
+                      View All Citizen Problems ({grievances.length}) →
+                    </button>
+                  </div>
                   <table className="w-full text-xs text-left">
                     <thead className="bg-slate-100 text-slate-700 uppercase">
                       <tr>
@@ -457,6 +469,7 @@ export default function App() {
               </div>
             )}
 
+            {tab === "problems" && <UserProblemsPanel grievances={grievances} />}
             {tab === "map" && <HotspotMap hotspots={hotspots} />}
             {tab === "clusters" && <ClustersAndDuplicates clusters={clusters} duplicates={duplicates} />}
             {tab === "alerts" && (

@@ -165,7 +165,11 @@ def list_grievances(
     department: Optional[str] = Query(default=None),
     district: Optional[str] = Query(default=None),
     repeat_only: bool = Query(default=False),
-    limit: int = Query(default=60, ge=1, le=300),
+    urgency: Optional[str] = Query(default=None),
+    status_filter: Optional[str] = Query(default=None, alias="status"),
+    language: Optional[str] = Query(default=None),
+    search: Optional[str] = Query(default=None),
+    limit: int = Query(default=200, ge=1, le=1000),
     user: AuthUser = Depends(get_current_user),
 ):
     items = store.get_grievances(
@@ -173,6 +177,10 @@ def list_grievances(
         department=department,
         district=district,
         repeat_only=repeat_only,
+        urgency=urgency,
+        status_filter=status_filter,
+        language=language,
+        search=search,
         limit=limit,
     )
     return {"count": len(items), "is_synthetic": True, "items": items}
