@@ -53,3 +53,14 @@ docker compose up --build
 | PHE Water Officer | `phe_officer` | `MP181@PheDemo` | Scoped to `PHE`, submits feedback & interventions |
 | District Collector (Morena) | `morena_collector` | `MP181@MorenaDemo` | Scoped to `Morena` district across departments |
 | Governance Auditor | `audit_officer` | `MP181@AuditDemo` | Read-only statewide view + full audit logs |
+
+## Deploy on Render (1-Click Blueprint)
+This repository includes a complete [`render.yaml`](render.yaml) Blueprint that provisions:
+1. **`sankalp-ai-db`** — Free Render PostgreSQL database
+2. **`sankalp-ai-api`** — Python FastAPI backend (`backend/requirements-render.txt`, lightweight `tfidf_lsa` embeddings for 512 MB Free tier)
+3. **`sankalp-ai-web`** — React + Vite static site automatically wired to `sankalp-ai-api` via `VITE_API_HOST`
+
+### Steps to Deploy on Render
+1. Push this repository to GitHub (`git push -u origin main`).
+2. Open [Render Blueprints](https://dashboard.render.com/blueprints) → **New Blueprint Instance** → connect `piyush08ps/SANKALP_AI`.
+3. Render automatically detects `render.yaml` and deploys the PostgreSQL DB, FastAPI API, and React frontend together.

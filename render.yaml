@@ -1,0 +1,50 @@
+# Render Blueprint for SANKALP AI — MP CM Helpline 181
+# Deploy at: https://dashboard.render.com/blueprints
+
+databases:
+  - name: sankalp-ai-db
+    plan: free
+    databaseName: mp181_analytics
+    user: mp181_user
+
+services:
+  - type: web
+    name: sankalp-ai-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements-render.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.10
+      - key: APP_ENV
+        value: production
+      - key: EMBEDDING_BACKEND
+        value: tfidf_lsa
+      - key: APP_SECRET_KEY
+        generateValue: true
+      - key: PII_HASH_SALT
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: sankalp-ai-db
+          property: connectionString
+
+  - type: web
+    name: sankalp-ai-web
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm install && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: VITE_API_HOST
+        fromService:
+          type: web
+          name: sankalp-ai-api
+          property: host
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html

@@ -11,7 +11,13 @@ SYNTHETIC_CSV_PATH = DATA_DIR / "synthetic_mp_181_grievances.csv"
 
 APP_ENV = os.getenv("APP_ENV", "development")
 APP_SECRET_KEY = os.getenv("APP_SECRET_KEY", "mp181-dev-secret-change-in-production")
-DATABASE_URL = os.getenv("DATABASE_URL", f"sqlite:///{(BASE_DIR / 'mp181_local.db').as_posix()}")
+
+_raw_db_url = os.getenv("DATABASE_URL", f"sqlite:///{(BASE_DIR / 'mp181_local.db').as_posix()}")
+if _raw_db_url.startswith("postgres://"):
+    _raw_db_url = _raw_db_url.replace("postgres://", "postgresql+psycopg2://", 1)
+elif _raw_db_url.startswith("postgresql://"):
+    _raw_db_url = _raw_db_url.replace("postgresql://", "postgresql+psycopg2://", 1)
+DATABASE_URL = _raw_db_url
 PII_HASH_SALT = os.getenv("PII_HASH_SALT", "mp181-synthetic-salt-2026")
 CORS_ORIGINS = [
     origin.strip()
