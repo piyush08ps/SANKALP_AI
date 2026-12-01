@@ -1,0 +1,145 @@
+import React, { useEffect, useRef, useState } from "react";
+import L from "leaflet";
+
+const TIER_COLORS = {
+  CRITICAL: "#DC2626",
+  HIGH: "#D97706",
+  MODERATE: "#0284C7",
+  LOW: "#059669",
+};
+
+export default function HotspotMap({ hotspots = [] }) {
+  const mapRef = useRef(null);
+  const mapInstanceRef = useRef(null);
+  const layerGroupRef = useRef(null);
+  const [tierFilter, setTierFilter] = useState("ALL");
+
+  const filtered =
+    tierFilter === "ALL"
+      ? hotspots
+      : hotspots.filter((h) => h.hotspot_tier === tierFilter);
+
+  useEffect(() => {
+    if (!mapRef.current || mapInstanceRef.current) return;
+
+    const map = L.map(mapRef.current).setView([23.4733, 77.947], 6);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "&copy; OpenStreetMap contributors",
+      maxZoom: 18,
+    }).addTo(map);
+
+    layerGroupRef.current = L.layerGroup().addTo(map);
+    mapInstanceRef.current = map;
+
+    return () => {
+      map.remove();
+      mapInstanceRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    const group = layerGroupRef.current;
+    if (!group) return;
+    group.clearLayers();
+
+    filtered.forEach((h) => {
+      const color = TIER_COLORS[h.hotspot_tier] || "#0284C7";
+      const radius = Math.min(22, Math.max(7, 5 + h.total_grievances * 0.55));
+      const marker = L.circleMarker([h.latitude, h.longitude], {
+        radius,
+        color,
+        fillColor: color,
+        fillOpacity: 0.55,
+        weight: 2,
+      });
+
+      marker.bindPopup(`
+        <div style="font-family:sans-serif;font-size:12px;min-width:210px;">
+          <div style="font-weight:700;color:#0F2942;margin-bottom:4px;">
+            ${h.district_name} — ${h.block_name}
+          </div>
+          <div><b>Dept:</b> ${h.department_code} | <b>Tier:</b> <span style="color:${color};font-weight:700;">${h.hotspot_tier}</span></div>
+          <div><b>Total:</b> ${h.total_grievances} | <b>Repeats:</b> ${h.repeat_grievances} (${(h.repeat_rate * 100).toFixed(1)}%)</div>
+          <div><b>Getis-Ord Gi* Z:</b> ${h.gi_star_zscore}</div>
+          <div style="margin-top:4px;color:#334155;"><b>Root Cause:</b> ${h.top_root_cause}</div>
+        </div>
+      `);
+      marker.addTo(group);
+    });
+  }, [filtered]);
+
+  return (
+    <div className="space-y-4">
+      <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+          <div>
+            <h3 className="text-base font-semibold text-slate-900">
+              Madhya Pradesh Geospatial Hotspot Map (Getis-Ord Gi* Spatial Analysis)
+            </h3>
+            <p className="text-xs text-slate-500">
+              Circle size scales with grievance concentration; color indicates statistical spatial hotspot tier.
+            </p>
+          </div>
+          <div className="flex items-center gap-2 text-xs">
+            {["ALL", "CRITICAL", "HIGH", "MODERATE", "LOW"].map((tier) => (
+              <button
+                key={tier}
+                onClick={() => setTierFilter(tier)}
+                className={`px-2.5 py-1 rounded-md font-medium border ${
+                  tierFilter === tier
+                    ? "bg-gov-navy text-white border-gov-navy"
+                    : "bg-white text-slate-700 border-slate-300 hover:bg-slate-50"
+                }`}
+              >
+                {tier}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div ref={mapRef} className="w-full h-[430px] rounded-lg border border-slate-200" />
+      </div>
+
+      <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm overflow-x-auto">
+        <h4 className="text-sm font-semibold text-slate-800 mb-3">
+          Top Block-Level Hotspots ({filtered.length})
+        </h4>
+        <table className="w-full text-xs text-left">
+          <thead className="bg-slate-100 text-slate-700 uppercase">
+            <tr>
+              <th className="p-2.5">District / Block</th>
+              <th className="p-2.5">Department</th>
+              <th className="p-2.5">Tier</th>
+              <th className="p-2.5">Volume</th>
+              <th className="p-2.5">Repeat Rate</th>
+              <th className="p-2.5">Gi* Z-Score</th>
+              <th className="p-2.5">Primary Root Cause</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {filtered.slice(0, 15).map((h, i) => (
+              <tr key={`${h.district_name}-${h.block_name}-${h.department_code}-${i}`} className="hover:bg-slate-50">
+                <td className="p-2.5 font-medium text-slate-900">
+                  {h.district_name} <span className="text-slate-500">/ {h.block_name}</span>
+                </td>
+                <td className="p-2.5">{h.department_code}</td>
+                <td className="p-2.5">
+                  <span
+                    className="px-2 py-0.5 rounded-full text-[11px] font-semibold text-white"
+                    style={{ backgroundColor: TIER_COLORS[h.hotspot_tier] || "#64748B" }}
+                  >
+                    {h.hotspot_tier}
+                  </span>
+                </td>
+                <td className="p-2.5 font-semibold">{h.total_grievances}</td>
+                <td className="p-2.5">{(h.repeat_rate * 100).toFixed(1)}%</td>
+                <td className="p-2.5 font-mono">{h.gi_star_zscore}</td>
+                <td className="p-2.5 text-slate-600">{h.top_root_cause}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
