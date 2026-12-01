@@ -8,11 +8,45 @@ const TIER_COLORS = {
   LOW: "#059669",
 };
 
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function buildHotspotHtml(h, color) {
+  const district = escapeHtml(h.district_name);
+  const block = escapeHtml(h.block_name);
+  const dept = escapeHtml(h.department_code);
+  const tier = escapeHtml(h.hotspot_tier);
+  const rootCause = escapeHtml(h.top_root_cause);
+  const repeatPct = ((Number(h.repeat_rate) || 0) * 100).toFixed(1);
+
+  return `
+    <div style="font-family:sans-serif;font-size:12px;min-width:225px;max-width:290px;white-space:normal;line-height:1.4;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px;">
+        <span style="font-weight:700;color:#0F2942;">${district} — ${block}</span>
+        <span style="background:${color};color:#fff;font-size:10px;font-weight:700;padding:1px 6px;border-radius:9999px;">${tier}</span>
+      </div>
+      <div><b>Dept:</b> ${dept} &nbsp;|&nbsp; <b>Gi* Z:</b> ${escapeHtml(h.gi_star_zscore)}</div>
+      <div><b>Grievances:</b> ${escapeHtml(h.total_grievances)} &nbsp;|&nbsp; <b>Repeats:</b> ${escapeHtml(h.repeat_grievances)} (${repeatPct}%)</div>
+      <div style="color:#64748B;font-size:11px;margin-top:2px;"><b>Coords:</b> ${escapeHtml(h.latitude)}, ${escapeHtml(h.longitude)}</div>
+      <div style="margin-top:5px;padding-top:4px;border-top:1px solid #E2E8F0;color:#334155;">
+        <b>Root Cause:</b> ${rootCause}
+      </div>
+    </div>
+  `;
+}
+
 export default function HotspotMap({ hotspots = [] }) {
   const mapRef = useRef(null);
   const mapInstanceRef = useRef(null);
   const layerGroupRef = useRef(null);
   const [tierFilter, setTierFilter] = useState("ALL");
+  const [hoveredHotspot, setHoveredHotspot] = useState(null);
 
   const filtered =
     tierFilter === "ALL"
@@ -41,43 +75,60 @@ export default function HotspotMap({ hotspots = [] }) {
     const group = layerGroupRef.current;
     if (!group) return;
     group.clearLayers();
+    setHoveredHotspot(null);
 
     filtered.forEach((h) => {
       const color = TIER_COLORS[h.hotspot_tier] || "#0284C7";
-      const radius = Math.min(22, Math.max(7, 5 + h.total_grievances * 0.55));
+      const baseRadius = Math.min(22, Math.max(7, 5 + h.total_grievances * 0.55));
       const marker = L.circleMarker([h.latitude, h.longitude], {
-        radius,
+        radius: baseRadius,
         color,
         fillColor: color,
         fillOpacity: 0.55,
         weight: 2,
       });
 
-      marker.bindPopup(`
-        <div style="font-family:sans-serif;font-size:12px;min-width:210px;">
-          <div style="font-weight:700;color:#0F2942;margin-bottom:4px;">
-            ${h.district_name} — ${h.block_name}
-          </div>
-          <div><b>Dept:</b> ${h.department_code} | <b>Tier:</b> <span style="color:${color};font-weight:700;">${h.hotspot_tier}</span></div>
-          <div><b>Total:</b> ${h.total_grievances} | <b>Repeats:</b> ${h.repeat_grievances} (${(h.repeat_rate * 100).toFixed(1)}%)</div>
-          <div><b>Getis-Ord Gi* Z:</b> ${h.gi_star_zscore}</div>
-          <div style="margin-top:4px;color:#334155;"><b>Root Cause:</b> ${h.top_root_cause}</div>
-        </div>
-      `);
+      const detailsHtml = buildHotspotHtml(h, color);
+      marker.bindTooltip(detailsHtml, {
+        direction: "auto",
+        opacity: 0.97,
+        offset: [0, -6],
+      });
+      marker.bindPopup(detailsHtml);
+
+      marker.on("mouseover", () => {
+        marker.setStyle({
+          weight: 3,
+          fillOpacity: 0.85,
+          radius: baseRadius + 3,
+        });
+        marker.bringToFront();
+        setHoveredHotspot(h);
+      });
+
+      marker.on("mouseout", () => {
+        marker.setStyle({
+          weight: 2,
+          fillOpacity: 0.55,
+          radius: baseRadius,
+        });
+        setHoveredHotspot((current) => (current === h ? null : current));
+      });
+
       marker.addTo(group);
     });
   }, [filtered]);
 
   return (
     <div className="space-y-4">
-      <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+      <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="text-base font-semibold text-slate-900">
               Madhya Pradesh Geospatial Hotspot Map (Getis-Ord Gi* Spatial Analysis)
             </h3>
             <p className="text-xs text-slate-500">
-              Circle size scales with grievance concentration; color indicates statistical spatial hotspot tier.
+              Hover over any circle to inspect hotspot details; click to pin popup. Circle size scales with grievance concentration.
             </p>
           </div>
           <div className="flex items-center gap-2 text-xs">
@@ -98,6 +149,37 @@ export default function HotspotMap({ hotspots = [] }) {
         </div>
 
         <div ref={mapRef} className="w-full h-[430px] rounded-lg border border-slate-200" />
+
+        <div className="bg-slate-50 border border-slate-200 rounded-lg px-3.5 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2 min-h-[42px]">
+          {hoveredHotspot ? (
+            <>
+              <div className="flex flex-wrap items-center gap-2">
+                <span
+                  className="px-2 py-0.5 rounded-full text-[11px] font-semibold text-white"
+                  style={{ backgroundColor: TIER_COLORS[hoveredHotspot.hotspot_tier] || "#64748B" }}
+                >
+                  {hoveredHotspot.hotspot_tier}
+                </span>
+                <span className="font-semibold text-slate-900">
+                  {hoveredHotspot.district_name} — {hoveredHotspot.block_name}
+                </span>
+                <span className="text-slate-600">
+                  • Dept: <strong>{hoveredHotspot.department_code}</strong>
+                  {" "}• Grievances: <strong>{hoveredHotspot.total_grievances}</strong>
+                  {" "}• Repeats: <strong>{hoveredHotspot.repeat_grievances}</strong> ({((Number(hoveredHotspot.repeat_rate) || 0) * 100).toFixed(1)}%)
+                  {" "}• Gi* Z: <strong>{hoveredHotspot.gi_star_zscore}</strong>
+                </span>
+              </div>
+              <div className="text-slate-700">
+                <strong>Root Cause:</strong> {hoveredHotspot.top_root_cause}
+              </div>
+            </>
+          ) : (
+            <span className="text-slate-500">
+              Hover over a hotspot marker on the map to preview district, block, department, repeat rate, Gi* Z-score, and root cause.
+            </span>
+          )}
+        </div>
       </div>
 
       <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm overflow-x-auto">

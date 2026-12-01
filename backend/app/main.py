@@ -79,7 +79,7 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=CORS_ORIGINS or ["http://localhost:5173", "http://127.0.0.1:5173"],
-    allow_origin_regex=r"https://.*\.onrender\.com",
+    allow_origin_regex=r"^(https://.*\.onrender\.com|http://(localhost|127\.0\.0\.1)(:\d+)?)$",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -100,11 +100,13 @@ def health_check():
 
 @app.post("/api/v1/auth/login", response_model=TokenResponse)
 def login(payload: LoginRequest, db: Session = Depends(get_db)):
-    user_row = db.query(UserRecord).filter(UserRecord.username == payload.username).first()
+    username = payload.username.strip()
+    user_row = db.query(UserRecord).filter(UserRecord.username == username).first()
     if not user_row or not user_row.is_active or not verify_password(payload.password, user_row.password_hash):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid username or password.",
+            headers={"WWW-Authenticate": "Bearer"},
         )
 
     auth_user = AuthUser(

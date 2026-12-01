@@ -2,16 +2,21 @@ import React, { useEffect, useState } from "react";
 import {
   Activity,
   AlertTriangle,
+  CheckCircle2,
   Cpu,
+  Eye,
+  EyeOff,
   FileCheck2,
   Layers,
+  Loader2,
   LogOut,
   MapPin,
   RefreshCw,
   Shield,
   TrendingDown,
+  WifiOff,
 } from "lucide-react";
-import { api, clearAuthSession, getSavedUser, setAuthSession } from "./services/api";
+import { api, clearAuthSession, getApiBase, getSavedUser, setAuthSession } from "./services/api";
 import DisclaimerBanner from "./components/DisclaimerBanner";
 import OverviewCharts from "./components/OverviewCharts";
 import HotspotMap from "./components/HotspotMap";
@@ -33,7 +38,12 @@ export default function App() {
   const [user, setUser] = useState(getSavedUser());
   const [username, setUsername] = useState("state_analyst");
   const [password, setPassword] = useState("MP181@StateDemo");
+  const [showPassword, setShowPassword] = useState(false);
   const [authError, setAuthError] = useState("");
+  const [loggingIn, setLoggingIn] = useState(false);
+  const [backendStatus, setBackendStatus] = useState("checking");
+  const [backendDetail, setBackendDetail] = useState("");
+  const [loadError, setLoadError] = useState("");
   const [tab, setTab] = useState("overview");
 
   const [overview, setOverview] = useState(null);
@@ -47,9 +57,22 @@ export default function App() {
   const [grievances, setGrievances] = useState([]);
   const [loading, setLoading] = useState(false);
 
+  async function checkBackendHealth() {
+    setBackendStatus("checking");
+    setBackendDetail("");
+    try {
+      await api.health();
+      setBackendStatus("online");
+    } catch (err) {
+      setBackendStatus("offline");
+      setBackendDetail(err.message || "Backend API is unreachable.");
+    }
+  }
+
   async function loadAllData(currentUser) {
     if (!currentUser) return;
     setLoading(true);
+    setLoadError("");
     try {
       const [ov, cl, du, hs, al, rc, iv, gr] = await Promise.all([
         api.getOverview(),
@@ -75,8 +98,13 @@ export default function App() {
         setAuditLogs(logs.items || []);
       }
     } catch (err) {
-      if (err.message.includes("Authentication")) {
+      if (err.status === 401 || !getSavedUser()) {
+        clearAuthSession();
         setUser(null);
+        setOverview(null);
+        setAuthError("Your session expired or is invalid. Please sign in again.");
+      } else {
+        setLoadError(err.message || "Failed to load dashboard data.");
       }
     } finally {
       setLoading(false);
@@ -84,19 +112,36 @@ export default function App() {
   }
 
   useEffect(() => {
-    if (user) loadAllData(user);
+    if (user) {
+      loadAllData(user);
+    } else {
+      checkBackendHealth();
+    }
   }, [user]);
 
   async function handleLogin(e) {
     e.preventDefault();
+    if (loggingIn) return;
+    const trimmedUsername = username.trim();
+    if (!trimmedUsername || !password) {
+      setAuthError("Please enter both username and password.");
+      return;
+    }
     setAuthError("");
+    setLoggingIn(true);
     try {
-      const res = await api.login(username, password);
+      const res = await api.login(trimmedUsername, password);
       setAuthSession(res.access_token, res.user);
       setUser(res.user);
       setTab("overview");
+      setBackendStatus("online");
     } catch (err) {
-      setAuthError(err.message);
+      setAuthError(err.message || "Sign in failed.");
+      if (err.status === 0 || err.status >= 500) {
+        checkBackendHealth();
+      }
+    } finally {
+      setLoggingIn(false);
     }
   }
 
@@ -104,6 +149,8 @@ export default function App() {
     clearAuthSession();
     setUser(null);
     setOverview(null);
+    setAuthError("");
+    setLoadError("");
   }
 
   if (!user) {
@@ -112,15 +159,50 @@ export default function App() {
         <DisclaimerBanner />
         <div className="flex-1 flex items-center justify-center p-4">
           <div className="bg-white border border-slate-200 rounded-2xl shadow-lg max-w-md w-full p-6 space-y-5">
-            <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-xl bg-gov-navy text-white flex items-center justify-center font-bold text-lg">
-                181
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-11 h-11 rounded-xl bg-gov-navy text-white flex items-center justify-center font-bold text-lg">
+                  181
+                </div>
+                <div>
+                  <h1 className="text-lg font-bold text-slate-900">SANKALP AI</h1>
+                  <p className="text-xs text-slate-500">MP CM Helpline 181 • Preventive Grievance Intelligence</p>
+                </div>
               </div>
-              <div>
-                <h1 className="text-lg font-bold text-slate-900">SANKALP AI</h1>
-                <p className="text-xs text-slate-500">MP CM Helpline 181 • Preventive Grievance Intelligence</p>
+
+              <div className="shrink-0">
+                {backendStatus === "checking" && (
+                  <span className="inline-flex items-center gap-1 text-[11px] px-2 py-1 rounded-full bg-slate-100 text-slate-600">
+                    <Loader2 className="w-3 h-3 animate-spin" /> Checking API
+                  </span>
+                )}
+                {backendStatus === "online" && (
+                  <span className="inline-flex items-center gap-1 text-[11px] px-2 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    <CheckCircle2 className="w-3 h-3" /> API Connected
+                  </span>
+                )}
+                {backendStatus === "offline" && (
+                  <button
+                    type="button"
+                    onClick={checkBackendHealth}
+                    className="inline-flex items-center gap-1 text-[11px] px-2 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100"
+                    title="Retry backend connection"
+                  >
+                    <WifiOff className="w-3 h-3" /> Retry API
+                  </button>
+                )}
               </div>
             </div>
+
+            {backendStatus === "offline" && (
+              <div className="text-[11px] bg-amber-50 border border-amber-200 text-amber-900 rounded-lg p-2.5 space-y-1">
+                <div className="font-semibold">Backend API not reachable yet</div>
+                <div className="text-amber-800">{backendDetail}</div>
+                <div className="font-mono text-[10px] text-amber-700 break-all">
+                  Endpoint: {getApiBase()}/auth/login
+                </div>
+              </div>
+            )}
 
             <div className="bg-slate-50 border border-slate-200 rounded-lg p-3 text-xs space-y-2">
               <div className="font-semibold text-slate-700">Quick RBAC Role Switch (Demo Credentials):</div>
@@ -132,6 +214,7 @@ export default function App() {
                     onClick={() => {
                       setUsername(acc.username);
                       setPassword(acc.pass);
+                      setAuthError("");
                     }}
                     className={`px-2 py-1 rounded border text-[11px] ${
                       username === acc.username
@@ -147,30 +230,60 @@ export default function App() {
 
             <form onSubmit={handleLogin} className="space-y-3 text-xs">
               <div>
-                <label className="block font-semibold mb-1">Username</label>
+                <label className="block font-semibold mb-1" htmlFor="login-username">
+                  Username
+                </label>
                 <input
+                  id="login-username"
+                  autoComplete="username"
                   value={username}
-                  onChange={(e) => setUsername(e.target.value)}
+                  onChange={(e) => {
+                    setUsername(e.target.value);
+                    if (authError) setAuthError("");
+                  }}
                   className="w-full border border-slate-300 rounded-lg p-2.5"
                   required
                 />
               </div>
               <div>
-                <label className="block font-semibold mb-1">Password</label>
-                <input
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="w-full border border-slate-300 rounded-lg p-2.5"
-                  required
-                />
+                <label className="block font-semibold mb-1" htmlFor="login-password">
+                  Password
+                </label>
+                <div className="relative">
+                  <input
+                    id="login-password"
+                    type={showPassword ? "text" : "password"}
+                    autoComplete="current-password"
+                    value={password}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      if (authError) setAuthError("");
+                    }}
+                    className="w-full border border-slate-300 rounded-lg p-2.5 pr-10"
+                    required
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    className="absolute inset-y-0 right-0 px-3 flex items-center text-slate-400 hover:text-slate-600"
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
               </div>
-              {authError && <div className="text-red-700 bg-red-50 p-2 rounded">{authError}</div>}
+              {authError && (
+                <div className="text-red-700 bg-red-50 border border-red-200 p-2.5 rounded-lg" role="alert">
+                  {authError}
+                </div>
+              )}
               <button
                 type="submit"
-                className="w-full py-2.5 rounded-lg bg-gov-navy text-white font-semibold hover:bg-slate-800"
+                disabled={loggingIn}
+                className="w-full py-2.5 rounded-lg bg-gov-navy text-white font-semibold hover:bg-slate-800 disabled:opacity-60 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2"
               >
-                Sign In with RBAC Session
+                {loggingIn && <Loader2 className="w-4 h-4 animate-spin" />}
+                {loggingIn ? "Signing In..." : "Sign In with RBAC Session"}
               </button>
             </form>
           </div>
@@ -268,6 +381,18 @@ export default function App() {
       </div>
 
       <main className="flex-1 max-w-7xl w-full mx-auto p-6 space-y-6">
+        {loadError && (
+          <div className="bg-red-50 border border-red-200 text-red-800 rounded-xl px-4 py-3 text-xs flex items-center justify-between gap-3">
+            <span>{loadError}</span>
+            <button
+              type="button"
+              onClick={() => loadAllData(user)}
+              className="px-3 py-1 rounded bg-red-700 text-white font-semibold hover:bg-red-800 shrink-0"
+            >
+              Retry
+            </button>
+          </div>
+        )}
         {loading && !overview ? (
           <div className="text-center py-20 text-sm text-slate-500">Loading preventive analytics...</div>
         ) : (
