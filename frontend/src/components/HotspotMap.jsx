@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
 
 const TIER_COLORS = {
@@ -48,10 +48,13 @@ export default function HotspotMap({ hotspots = [] }) {
   const [tierFilter, setTierFilter] = useState("ALL");
   const [hoveredHotspot, setHoveredHotspot] = useState(null);
 
-  const filtered =
-    tierFilter === "ALL"
-      ? hotspots
-      : hotspots.filter((h) => h.hotspot_tier === tierFilter);
+  const filtered = useMemo(
+    () =>
+      tierFilter === "ALL"
+        ? hotspots
+        : hotspots.filter((h) => h.hotspot_tier === tierFilter),
+    [hotspots, tierFilter]
+  );
 
   useEffect(() => {
     if (!mapRef.current || mapInstanceRef.current) return;
@@ -78,9 +81,13 @@ export default function HotspotMap({ hotspots = [] }) {
     setHoveredHotspot(null);
 
     filtered.forEach((h) => {
+      const lat = Number(h.latitude);
+      const lng = Number(h.longitude);
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+
       const color = TIER_COLORS[h.hotspot_tier] || "#0284C7";
-      const baseRadius = Math.min(22, Math.max(7, 5 + h.total_grievances * 0.55));
-      const marker = L.circleMarker([h.latitude, h.longitude], {
+      const baseRadius = Math.min(22, Math.max(7, 5 + (Number(h.total_grievances) || 0) * 0.55));
+      const marker = L.circleMarker([lat, lng], {
         radius: baseRadius,
         color,
         fillColor: color,
