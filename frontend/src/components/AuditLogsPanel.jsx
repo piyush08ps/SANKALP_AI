@@ -3,7 +3,7 @@ import { FileCheck2 } from "lucide-react";
 
 export default function AuditLogsPanel({ logs = [] }) {
   return (
-    <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm overflow-x-auto">
+    <div className="glass-card rounded-2xl border border-slate-200/80 p-5 shadow-sm overflow-x-auto">
       <div className="flex items-center gap-2 mb-4">
         <FileCheck2 className="w-5 h-5 text-gov-navy" />
         <div>

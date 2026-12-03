@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Cpu, Lock, Sparkles } from "lucide-react";
+import { Cpu, Loader2, Lock, Sparkles } from "lucide-react";
 
 const SAMPLE_INPUTS = [
   {
@@ -67,13 +67,15 @@ export default function LiveAnalyzer({ onAnalyze }) {
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-      <div className="lg:col-span-5 bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-4">
-        <div className="flex items-center gap-2">
-          <Cpu className="w-5 h-5 text-gov-navy" />
+      <div className="lg:col-span-5 glass-card rounded-2xl border border-slate-200/80 p-5 shadow-sm space-y-4">
+        <div className="flex items-center gap-2.5">
+          <div className="w-9 h-9 rounded-xl bg-gov-navy/10 text-gov-navy flex items-center justify-center">
+            <Cpu className="w-4 h-4" />
+          </div>
           <div>
-            <h3 className="text-base font-semibold text-slate-900">Live Bilingual Grievance Triage</h3>
+            <h3 className="text-base font-semibold text-slate-900">Live Grievance Triage</h3>
             <p className="text-xs text-slate-500">
-              Test PII scrubbing, Hindi/Hinglish/English NLP, routing, and duplicate matching.
+              Test PII masking, Hindi/Hinglish/English NLP, and duplicate matching.
             </p>
           </div>
         </div>
@@ -91,63 +93,79 @@ export default function LiveAnalyzer({ onAnalyze }) {
                 setLon(s.lon);
                 setPhone(s.phone);
               }}
-              className="text-[11px] bg-slate-100 hover:bg-slate-200 text-slate-800 px-2.5 py-1 rounded border border-slate-300"
+              className="text-[11px] bg-white/90 hover:bg-slate-100 text-slate-700 px-2.5 py-1 rounded-full border border-slate-300 transition"
             >
-              Load: {s.label}
+              {s.label}
             </button>
           ))}
         </div>
 
         <form onSubmit={runTest} className="space-y-3 text-xs">
           <div>
-            <label className="block font-semibold mb-1">Grievance Text (Hindi / Hinglish / English)</label>
+            <label className="block font-semibold text-slate-700 mb-1">Grievance Text (Hindi / Hinglish / English)</label>
             <textarea
               rows={4}
               value={text}
               onChange={(e) => setText(e.target.value)}
-              className="w-full border border-slate-300 rounded-lg p-2.5"
+              className="w-full bg-white/90 border border-slate-300 rounded-xl p-2.5 focus:outline-none focus:ring-2 focus:ring-gov-navy/20 focus:border-gov-navy transition"
               required
             />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block font-semibold mb-1">District</label>
-              <input value={district} onChange={(e) => setDistrict(e.target.value)} className="w-full border rounded p-2" />
+              <label className="block font-semibold text-slate-700 mb-1">District</label>
+              <input value={district} onChange={(e) => setDistrict(e.target.value)} className="w-full bg-white/90 border border-slate-300 rounded-xl p-2" />
             </div>
             <div>
-              <label className="block font-semibold mb-1">Block</label>
-              <input value={block} onChange={(e) => setBlock(e.target.value)} className="w-full border rounded p-2" />
+              <label className="block font-semibold text-slate-700 mb-1">Block</label>
+              <input value={block} onChange={(e) => setBlock(e.target.value)} className="w-full bg-white/90 border border-slate-300 rounded-xl p-2" />
             </div>
             <div>
-              <label className="block font-semibold mb-1">Caller Phone (Hashed Only)</label>
-              <input value={phone} onChange={(e) => setPhone(e.target.value)} className="w-full border rounded p-2" />
+              <label className="block font-semibold text-slate-700 mb-1">Caller Phone (Hashed)</label>
+              <input value={phone} onChange={(e) => setPhone(e.target.value)} className="w-full bg-white/90 border border-slate-300 rounded-xl p-2" />
             </div>
             <div>
-              <label className="block font-semibold mb-1">Repeat Call Count</label>
-              <input type="number" min={1} max={10} value={repeatCount} onChange={(e) => setRepeatCount(e.target.value)} className="w-full border rounded p-2" />
+              <label className="block font-semibold text-slate-700 mb-1">Repeat Calls</label>
+              <input type="number" min={1} max={10} value={repeatCount} onChange={(e) => setRepeatCount(e.target.value)} className="w-full bg-white/90 border border-slate-300 rounded-xl p-2" />
             </div>
           </div>
 
-          {error && <div className="text-red-700 bg-red-50 p-2 rounded">{error}</div>}
+          {error && <div className="text-red-700 bg-red-50 border border-red-200 p-2.5 rounded-xl">{error}</div>}
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-2 rounded-lg bg-gov-navy text-white font-semibold hover:bg-slate-800 inline-flex items-center justify-center gap-2"
+            className="w-full py-2.5 rounded-xl bg-gradient-to-r from-gov-navy to-sky-900 text-white font-semibold hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 transition-all inline-flex items-center justify-center gap-2 disabled:opacity-70"
           >
-            <Sparkles className="w-4 h-4" />
-            {loading ? "Running NLP Pipeline..." : "Run Privacy-Safe AI Triage"}
+            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+            {loading ? "Running AI Triage..." : "Run Privacy-Safe AI Triage"}
           </button>
         </form>
       </div>
 
-      <div className="lg:col-span-7 bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
-        {!result ? (
-          <div className="h-full flex items-center justify-center text-xs text-slate-400 py-16">
-            Submit a sample bilingual complaint on the left to inspect PII masking, classification explainability, and duplicate matching.
+      <div className="lg:col-span-7 glass-card rounded-2xl border border-slate-200/80 p-5 shadow-sm">
+        {loading ? (
+          <div className="h-full flex flex-col items-center justify-center gap-3 py-16 text-xs text-slate-600 animate-fade-slide">
+            <Loader2 className="w-7 h-7 animate-spin text-gov-navy" />
+            <div className="font-semibold text-slate-800">Processing Privacy-Safe Triage Pipeline</div>
+            <div className="flex flex-wrap items-center justify-center gap-2 text-[11px]">
+              <span className="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 animate-pulse">
+                1. PII Scrubbing
+              </span>
+              <span className="px-2.5 py-1 rounded-full bg-sky-50 text-sky-700 border border-sky-200 animate-pulse">
+                2. Bilingual NLP
+              </span>
+              <span className="px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200 animate-pulse">
+                3. Duplicate Match
+              </span>
+            </div>
+          </div>
+        ) : !result ? (
+          <div className="h-full flex items-center justify-center text-xs text-slate-500 py-16 text-center px-6">
+            Pick a sample complaint or enter your own on the left, then run AI triage to see PII masking, routing, and duplicate matches.
           </div>
         ) : (
-          <div className="space-y-4 text-xs">
+          <div className="space-y-4 text-xs animate-fade-slide">
             <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200">
               <div className="flex items-center justify-between font-semibold text-emerald-900 mb-1">
                 <span className="flex items-center gap-1.5">

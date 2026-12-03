@@ -55,7 +55,7 @@ export default function ImpactTracker({ interventions = [], userRole, onCreateIn
 
   return (
     <div className="space-y-6">
-      <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+      <div className="glass-card rounded-2xl border border-slate-200/80 p-5 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div className="flex items-center gap-2">
             <TrendingDown className="w-5 h-5 text-emerald-700" />

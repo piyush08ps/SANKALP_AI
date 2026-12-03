@@ -128,25 +128,25 @@ export default function HotspotMap({ hotspots = [] }) {
 
   return (
     <div className="space-y-4">
-      <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-3">
+      <div className="glass-card rounded-2xl border border-slate-200/80 p-5 shadow-sm space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="text-base font-semibold text-slate-900">
-              Madhya Pradesh Geospatial Hotspot Map (Getis-Ord Gi* Spatial Analysis)
+              Geospatial Hotspot Map
             </h3>
             <p className="text-xs text-slate-500">
-              Hover over any circle to inspect hotspot details; click to pin popup. Circle size scales with grievance concentration.
+              Hover any circle to inspect hotspot metrics; click to pin details.
             </p>
           </div>
-          <div className="flex items-center gap-2 text-xs">
+          <div className="flex flex-wrap items-center gap-1.5 text-xs">
             {["ALL", "CRITICAL", "HIGH", "MODERATE", "LOW"].map((tier) => (
               <button
                 key={tier}
                 onClick={() => setTierFilter(tier)}
-                className={`px-2.5 py-1 rounded-md font-medium border ${
+                className={`px-3 py-1.5 rounded-full font-semibold border transition-all ${
                   tierFilter === tier
-                    ? "bg-gov-navy text-white border-gov-navy"
-                    : "bg-white text-slate-700 border-slate-300 hover:bg-slate-50"
+                    ? "bg-gov-navy text-white border-gov-navy shadow-sm"
+                    : "bg-white/90 text-slate-700 border-slate-300 hover:bg-slate-50"
                 }`}
               >
                 {tier}
@@ -155,12 +155,22 @@ export default function HotspotMap({ hotspots = [] }) {
           </div>
         </div>
 
-        <div ref={mapRef} className="w-full h-[430px] rounded-lg border border-slate-200" />
+        <div ref={mapRef} className="w-full h-[430px] rounded-xl border border-slate-200/80 overflow-hidden shadow-inner" />
 
-        <div className="bg-slate-50 border border-slate-200 rounded-lg px-3.5 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2 min-h-[42px]">
+        <div className="bg-white/80 border border-slate-200/80 rounded-xl px-3.5 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2 min-h-[44px] transition-all">
           {hoveredHotspot ? (
             <>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2 animate-fade-slide">
+                <span className="relative flex h-2 w-2">
+                  <span
+                    className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75"
+                    style={{ backgroundColor: TIER_COLORS[hoveredHotspot.hotspot_tier] || "#64748B" }}
+                  />
+                  <span
+                    className="relative inline-flex rounded-full h-2 w-2"
+                    style={{ backgroundColor: TIER_COLORS[hoveredHotspot.hotspot_tier] || "#64748B" }}
+                  />
+                </span>
                 <span
                   className="px-2 py-0.5 rounded-full text-[11px] font-semibold text-white"
                   style={{ backgroundColor: TIER_COLORS[hoveredHotspot.hotspot_tier] || "#64748B" }}
@@ -177,19 +187,19 @@ export default function HotspotMap({ hotspots = [] }) {
                   {" "}• Gi* Z: <strong>{hoveredHotspot.gi_star_zscore}</strong>
                 </span>
               </div>
-              <div className="text-slate-700">
+              <div className="text-slate-700 animate-fade-slide">
                 <strong>Root Cause:</strong> {hoveredHotspot.top_root_cause}
               </div>
             </>
           ) : (
             <span className="text-slate-500">
-              Hover over a hotspot marker on the map to preview district, block, department, repeat rate, Gi* Z-score, and root cause.
+              Hover over a hotspot marker on the map to preview district, block, repeat rate, and root cause.
             </span>
           )}
         </div>
       </div>
 
-      <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm overflow-x-auto">
+      <div className="glass-card rounded-2xl border border-slate-200/80 p-5 shadow-sm overflow-x-auto">
         <h4 className="text-sm font-semibold text-slate-800 mb-3">
           Top Block-Level Hotspots ({filtered.length})
         </h4>

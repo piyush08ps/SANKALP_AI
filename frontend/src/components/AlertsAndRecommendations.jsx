@@ -54,7 +54,7 @@ export default function AlertsAndRecommendations({
   return (
     <div className="space-y-6">
       {/* Predictive Trend Alerts */}
-      <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+      <div className="glass-card rounded-2xl border border-slate-200/80 p-5 shadow-sm">
         <div className="flex items-center gap-2 mb-4">
           <AlertTriangle className="w-5 h-5 text-red-600" />
           <div>
@@ -108,7 +108,7 @@ export default function AlertsAndRecommendations({
       </div>
 
       {/* Explainable Preventive Recommendations */}
-      <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+      <div className="glass-card rounded-2xl border border-slate-200/80 p-5 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
           <div className="flex items-center gap-2">
             <ShieldCheck className="w-5 h-5 text-emerald-700" />

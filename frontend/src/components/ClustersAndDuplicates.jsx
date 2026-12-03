@@ -4,7 +4,7 @@ import { Layers, GitMerge } from "lucide-react";
 export default function ClustersAndDuplicates({ clusters = [], duplicates = [] }) {
   return (
     <div className="space-y-6">
-      <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+      <div className="glass-card rounded-2xl border border-slate-200/80 p-5 shadow-sm">
         <div className="flex items-center gap-2 mb-4">
           <Layers className="w-5 h-5 text-gov-navy" />
           <div>
@@ -61,7 +61,7 @@ export default function ClustersAndDuplicates({ clusters = [], duplicates = [] }
         </div>
       </div>
 
-      <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm overflow-x-auto">
+      <div className="glass-card rounded-2xl border border-slate-200/80 p-5 shadow-sm overflow-x-auto">
         <div className="flex items-center gap-2 mb-3">
           <GitMerge className="w-5 h-5 text-amber-700" />
           <div>

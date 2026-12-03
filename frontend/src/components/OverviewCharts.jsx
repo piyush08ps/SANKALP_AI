@@ -83,9 +83,9 @@ export default function OverviewCharts({ weeklyTrend = [], departmentBreakdown =
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-      <div className="lg:col-span-6 bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+      <div className="lg:col-span-6 glass-card rounded-2xl border border-slate-200/80 p-5 shadow-sm hover:shadow-md transition-shadow">
         <h3 className="text-sm font-semibold text-slate-800 mb-3">
-          Weekly Grievance Volume vs. Repeat Trajectory (Synthetic)
+          Weekly Volume vs. Repeats
         </h3>
         <div className="h-64">
           <Line
@@ -100,9 +100,9 @@ export default function OverviewCharts({ weeklyTrend = [], departmentBreakdown =
         </div>
       </div>
 
-      <div className="lg:col-span-4 bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+      <div className="lg:col-span-4 glass-card rounded-2xl border border-slate-200/80 p-5 shadow-sm hover:shadow-md transition-shadow">
         <h3 className="text-sm font-semibold text-slate-800 mb-3">
-          Department Burden & Repeat Share
+          Department Burden
         </h3>
         <div className="h-64">
           <Bar
@@ -117,8 +117,8 @@ export default function OverviewCharts({ weeklyTrend = [], departmentBreakdown =
         </div>
       </div>
 
-      <div className="lg:col-span-2 bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
-        <h3 className="text-sm font-semibold text-slate-800 mb-3">NLP Language Mix</h3>
+      <div className="lg:col-span-2 glass-card rounded-2xl border border-slate-200/80 p-5 shadow-sm hover:shadow-md transition-shadow">
+        <h3 className="text-sm font-semibold text-slate-800 mb-3">Language Mix</h3>
         <div className="h-64 flex items-center justify-center">
           <Doughnut
             data={langData}
